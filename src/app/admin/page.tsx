@@ -31,7 +31,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
   const tabs = [["maestros", `Maestros (${pendientes.length} por revisar)`], ["servicios", "Servicios"], ["pagos", `Pagos a maestros (${porPagar.length})`]];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 p-4 sm:p-6">
       <h1 className="text-2xl font-extrabold">Panel de administración</h1>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[["Maestros verificados", String(pros.length - pendientes.length)], ["Servicios", String(reqs.length)], ["Servicios pagados", String(pagadas.length)], ["Comisión ganada", pesos(comision)]].map(([k, v]) => (

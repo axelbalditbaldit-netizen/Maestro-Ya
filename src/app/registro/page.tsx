@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { registrar } from "../entrar/actions";
 import { Aviso } from "@/components/Aviso";
+import { TopBar } from "@/components/TopBar";
 import { CIUDADES, ESPECIALIDADES } from "@/lib/constants";
 
 export default async function Page({ searchParams }: PageProps<"/registro">) {
   const sp = await searchParams;
   const maestro = sp.tipo === "maestro";
   return (
-    <div className="max-w-md mx-auto tarjeta p-6 flex flex-col gap-4">
-      <h1 className="text-2xl font-extrabold">Crea tu cuenta</h1>
+    <div className="flex flex-col flex-1">
+      <TopBar back="/" title="Crea tu cuenta" />
+      <div className="p-4 flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Tipo de cuenta">
         <Link href="/registro" className={maestro ? "btn-secundario" : "btn-marino"}>Necesito un servicio</Link>
         <Link href="/registro?tipo=maestro" className={maestro ? "btn-marino" : "btn-secundario"}>Soy maestro</Link>
@@ -42,6 +44,7 @@ export default async function Page({ searchParams }: PageProps<"/registro">) {
         <button className="btn-primario">Crear cuenta</button>
       </form>
       <p className="text-sm text-gris">¿Ya tienes cuenta? <Link className="font-bold text-naranja-osc" href="/entrar">Inicia sesión</Link></p>
+      </div>
     </div>
   );
 }

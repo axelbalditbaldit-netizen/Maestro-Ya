@@ -1,8 +1,10 @@
 import { requirePerfil } from "@/lib/auth";
 import { Aviso } from "@/components/Aviso";
+import { TopBar } from "@/components/TopBar";
 import { CIUDADES, ESPECIALIDADES } from "@/lib/constants";
 import { guardarPerfil } from "./actions";
 import { guardarFicha } from "../maestro/actions";
+import { salir } from "../entrar/actions";
 
 export default async function Page({ searchParams }: PageProps<"/cuenta">) {
   const sp = await searchParams;
@@ -11,8 +13,9 @@ export default async function Page({ searchParams }: PageProps<"/cuenta">) {
     ? await supabase.from("pros").select("*").eq("id", perfil.id).single() : { data: null };
 
   return (
-    <div className="max-w-md mx-auto flex flex-col gap-4">
-      <h1 className="text-2xl font-extrabold">Mi cuenta</h1>
+    <div className="flex flex-col flex-1">
+      <TopBar title="Mi cuenta" />
+      <div className="p-4 flex flex-col gap-4">
       <Aviso error={sp.error} ok={sp.ok} />
       <form action={guardarPerfil} className="tarjeta p-5 flex flex-col gap-4">
         <label><span className="etiqueta">Nombre completo</span><input className="campo" name="full_name" defaultValue={perfil.full_name} required /></label>
@@ -39,6 +42,8 @@ export default async function Page({ searchParams }: PageProps<"/cuenta">) {
           <button className="btn-marino">Guardar ficha</button>
         </form>
       )}
+        <form action={salir}><button className="btn-secundario w-full">Cerrar sesión</button></form>
+      </div>
     </div>
   );
 }

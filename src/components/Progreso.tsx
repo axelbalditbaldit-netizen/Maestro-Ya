@@ -1,20 +1,28 @@
-import { PASOS } from "@/lib/constants";
-
-const NOMBRES: Record<string, string> = {
-  asignada: "Maestro asignado", en_camino: "Maestro en camino", en_proceso: "Trabajo en proceso",
-  terminada: "Trabajo terminado", pagada: "Confirmado y pagado",
-};
+const PASOS: { key: string; label: string; hecho: string[] }[] = [
+  { key: "asignada", label: "Solicitud aceptada", hecho: ["asignada", "en_camino", "en_proceso", "terminada", "pagada"] },
+  { key: "en_camino", label: "Maestro en camino", hecho: ["en_camino", "en_proceso", "terminada", "pagada"] },
+  { key: "en_proceso", label: "Trabajo en proceso", hecho: ["en_proceso", "terminada", "pagada"] },
+  { key: "terminada", label: "Calificar y pagar", hecho: ["terminada", "pagada"] },
+];
 
 export function Progreso({ status }: { status: string }) {
-  const actual = PASOS.indexOf(status);
   return (
-    <ol className="tarjeta p-5 flex flex-col gap-3">
-      {PASOS.map((p, i) => (
-        <li key={p} className="flex items-center gap-3">
-          <span className={`size-3.5 rounded-full shrink-0 ${i < actual || (i === actual && p === "pagada") ? "bg-turquesa" : i === actual ? "bg-naranja ring-4 ring-naranja-claro" : "border-2 border-[#C9D3E3]"}`} aria-hidden="true" />
-          <span className={`text-sm ${i <= actual ? "font-bold" : "text-gris"}`}>{NOMBRES[p]}{i === actual && <span className="sr-only"> (estado actual)</span>}</span>
-        </li>
-      ))}
+    <ol className="tarjeta p-4 flex flex-col">
+      {PASOS.map((p, i) => {
+        const alcanzado = p.hecho.includes(status);
+        const siguienteAlcanzado = PASOS[i + 1]?.hecho.includes(status);
+        const actual = alcanzado && !siguienteAlcanzado && status !== "pagada";
+        const listo = alcanzado && !actual;
+        return (
+          <li key={p.key} className="flex gap-3 items-start min-h-[46px]">
+            <span className={`size-3.5 rounded-full mt-[3px] shrink-0 ${listo ? "bg-[#0E7C75]" : actual ? "bg-naranja ring-4 ring-[#FFE2C7]" : "border-2 border-[#C9D3E3]"}`} aria-hidden="true" />
+            <div>
+              <div className="text-sm font-bold">{p.label}{actual && <span className="sr-only"> (paso actual)</span>}</div>
+              <div className="text-xs text-gris">{listo ? "Listo" : actual ? "Ahora" : "Pendiente"}</div>
+            </div>
+          </li>
+        );
+      })}
     </ol>
   );
 }

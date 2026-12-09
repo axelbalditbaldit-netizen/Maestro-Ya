@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePerfil } from "@/lib/auth";
 import { Aviso } from "@/components/Aviso";
 import { Estado } from "@/components/Estado";
 import { Progreso } from "@/components/Progreso";
+import { TopBar } from "@/components/TopBar";
 import { COMISION, pesos } from "@/lib/constants";
 import { cambiarEstado } from "@/app/mis-servicios/actions";
 
@@ -27,12 +27,9 @@ export default async function Page({ params, searchParams }: PageProps<"/maestro
   const labor = Number(cot?.labor ?? 0);
 
   return (
-    <div className="max-w-2xl mx-auto flex flex-col gap-4">
-      <Link href="/maestro" className="text-sm text-gris">← Mi panel</Link>
-      <div className="flex items-start justify-between gap-3">
-        <div><p className="text-sm text-gris">Servicio #{r.id} · {r.specialty}</p><h1 className="text-2xl font-extrabold">{r.work_type}</h1></div>
-        <Estado status={r.status} />
-      </div>
+    <div className="flex flex-col flex-1">
+      <TopBar back="/maestro#trabajos" sub={`Servicio #${r.id} · ${r.specialty}`} title={r.work_type} right={<Estado status={r.status} />} />
+      <div className="p-4 flex flex-col gap-3.5 flex-1">
       <Aviso error={sp.error} ok={sp.ok} />
       <section className="tarjeta p-5 flex flex-col gap-2">
         <p>{r.description}</p>
@@ -55,6 +52,7 @@ export default async function Page({ params, searchParams }: PageProps<"/maestro
         </form>
       )}
       {r.status === "terminada" && <p className="text-sm text-gris text-center">Esperando que el cliente confirme el trabajo para liberar tu pago.</p>}
+      </div>
     </div>
   );
 }

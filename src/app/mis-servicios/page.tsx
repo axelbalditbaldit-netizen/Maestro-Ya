@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requirePerfil } from "@/lib/auth";
 import { Estado } from "@/components/Estado";
+import { TopBar } from "@/components/TopBar";
 
 export default async function Page() {
   const { supabase, user } = await requirePerfil();
@@ -9,12 +10,10 @@ export default async function Page() {
     .eq("client_id", user.id).order("created_at", { ascending: false });
 
   return (
-    <div className="max-w-2xl mx-auto flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-extrabold">Mis servicios</h1>
-        <Link href="/solicitar" className="btn-primario">Nuevo servicio</Link>
-      </div>
-      {!reqs?.length && <div className="tarjeta p-6 text-gris">Aún no has pedido ningún servicio.</div>}
+    <div className="flex flex-col flex-1">
+      <TopBar title="Mis servicios" right={<Link href="/solicitar" className="btn-primario !min-h-10 !px-3 text-sm">Nuevo</Link>} />
+      <div className="p-4 flex flex-col gap-3">
+      {!reqs?.length && <div className="tarjeta p-5 text-sm text-gris">Aún no has pedido ningún servicio.</div>}
       {reqs?.map((r) => (
         <Link key={r.id} href={`/mis-servicios/${r.id}`} className="tarjeta p-4 flex items-center justify-between gap-3 hover:ring-2 hover:ring-naranja">
           <div>
@@ -25,6 +24,7 @@ export default async function Page() {
           <Estado status={r.status} />
         </Link>
       ))}
+      </div>
     </div>
   );
 }

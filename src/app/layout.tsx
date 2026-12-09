@@ -1,7 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-import { Header } from "@/components/Header";
+import { getPerfil } from "@/lib/auth";
+import { BottomNav } from "@/components/BottomNav";
+import { Shell } from "@/components/Shell";
 
 const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"] });
 
@@ -10,13 +12,17 @@ export const metadata: Metadata = {
   description: "Conecta con electricistas, plomeros, carpinteros y tablaroqueros verificados en Tampico, Madero y Altamira.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export const viewport: Viewport = { themeColor: "#12264A" };
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const { perfil } = await getPerfil();
   return (
-    <html lang="es" className={`${jakarta.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col font-sans">
-        <Header />
-        <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-6">{children}</main>
-        <footer className="text-center text-xs text-gris py-6">MaestroYa · Tampico, Madero y Altamira</footer>
+    <html lang="es" className={`${jakarta.variable} antialiased`}>
+      <body className="font-sans bg-[#E9EDF3]">
+        <Shell>
+          <main className="flex-1 flex flex-col">{children}</main>
+          <BottomNav role={perfil?.role ?? null} />
+        </Shell>
       </body>
     </html>
   );
