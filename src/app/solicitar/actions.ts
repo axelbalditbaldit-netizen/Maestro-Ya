@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { SUPABASE_URL } from "@/lib/env";
 import { requirePerfil } from "@/lib/auth";
 import { CIUDADES, CUANDO, ESPECIALIDADES } from "@/lib/constants";
 
@@ -22,7 +23,7 @@ export async function crearSolicitud(formData: FormData) {
   if (!CIUDADES.includes(city as (typeof CIUDADES)[number])) redirect(volver + q("Elige la ciudad."));
   if (!(CUANDO as readonly string[]).includes(preferred_when)) redirect(volver + q("Elige cuándo lo necesitas."));
 
-  const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/fotos/${user.id}/`;
+  const base = `${SUPABASE_URL}/storage/v1/object/public/fotos/${user.id}/`;
   const photos = formData.getAll("photos").map(String).filter((u) => u.startsWith(base)).slice(0, 4);
 
   const { data, error } = await supabase.from("requests").insert({

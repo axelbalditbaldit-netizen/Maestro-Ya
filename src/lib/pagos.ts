@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 const MP = "https://api.mercadopago.com";
 
-export const pagosReales = () => Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN);
+export const pagosReales = () => Boolean((process.env.MERCADOPAGO_ACCESS_TOKEN ?? "").replace(/[^\x21-\x7E]/g, ""));
 
 export function siteUrl() {
   return (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
@@ -13,7 +13,7 @@ export function siteUrl() {
 export async function crearPreferencia(opts: { requestId: number; titulo: string; total: number; email?: string }) {
   const res = await fetch(`${MP}/checkout/preferences`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${process.env.MERCADOPAGO_ACCESS_TOKEN}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${(process.env.MERCADOPAGO_ACCESS_TOKEN ?? "").replace(/[^\x21-\x7E]/g, "")}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       items: [{ id: String(opts.requestId), title: `MaestroYa · ${opts.titulo}`, quantity: 1, unit_price: Number(opts.total.toFixed(2)), currency_id: "MXN" }],
       payer: opts.email ? { email: opts.email } : undefined,
@@ -35,7 +35,7 @@ export async function crearPreferencia(opts: { requestId: number; titulo: string
 /** Consulta un pago en Mercado Pago y, si está aprobado y el monto cuadra, marca el servicio como pagado. */
 export async function procesarPago(paymentId: string) {
   const res = await fetch(`${MP}/v1/payments/${encodeURIComponent(paymentId)}`, {
-    headers: { Authorization: `Bearer ${process.env.MERCADOPAGO_ACCESS_TOKEN}` },
+    headers: { Authorization: `Bearer ${(process.env.MERCADOPAGO_ACCESS_TOKEN ?? "").replace(/[^\x21-\x7E]/g, "")}` },
     cache: "no-store",
   });
   if (!res.ok) return false;
