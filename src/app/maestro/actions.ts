@@ -1,0 +1,38 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { requirePerfil } from "@/lib/auth";
+import { ESPECIALIDADES } from "@/lib/constants";
+
+const q = (s: string) => encodeURIComponent(s);
+
+export async function enviarCotizacion(formData: FormData) {
+  const { supabase, user } = await requirePerfil("maestro");
+  const request_id = Number(formData.get("request_id"));
+  const labor = Number(formData.get("labor"));
+  const materials = Number(formData.get("materials") || 0);
+  const message = String(formData.get("message") ?? "").trim().slice(0, 300);
+  if (!(labor > 0) || materials < 0) redirect(`/maestro?error=${q("Escribe un precio válido de mano de obra.")}`);
+  const { error } = await supabase.from("quotes").insert({ request_id, pro_id: user.id, labor, materials, message });
+  if (error) redirect(`/maestro?error=${q(error.code === "23505" ? "Ya enviaste una cotización para esa solicitud." : "No se pudo enviar la cotización.")}`);
+  revalidatePath("/maestro");
+  redirect(`/maestro?ok=${q("Cotización enviada. Te avisaremos si el cliente te contrata.")}`);
+}
+
+export async function cambiarDisponibilidad(formData: FormData) {
+  const { supabase, user } = await requirePerfil("maestro");
+  await supabase.from("pros").update({ available: formData.get("available") === "true" }).eq("id", user.id);
+  revalidatePath("/maestro");
+  redirect("/maestro");
+}
+
+export async function guardarFicha(formData: FormData) {
+  const { supabase, user } = await requirePerfil("maestro");
+  const specialties = formData.getAll("specialties").map(String).filter((s) => ESPECIALIDADES.some((e) => e.name === s));
+  const bio = String(formData.get("bio") ?? "").trim().slice(0, 500);
+  if (!specialties.length) redirect(`/cuenta?error=${q("Elige al menos una especialidad.")}`);
+  const { error } = await supabase.from("pros").update({ specialties, bio }).eq("id", user.id);
+  if (error) redirect(`/cuenta?error=${q("No se pudo guardar.")}`);
+  redirect(`/cuenta?ok=${q("Datos guardados.")}`);
+}

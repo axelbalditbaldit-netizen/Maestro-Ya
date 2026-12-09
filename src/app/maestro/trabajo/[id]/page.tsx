@@ -1,0 +1,60 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requirePerfil } from "@/lib/auth";
+import { Aviso } from "@/components/Aviso";
+import { Estado } from "@/components/Estado";
+import { Progreso } from "@/components/Progreso";
+import { COMISION, pesos } from "@/lib/constants";
+import { cambiarEstado } from "@/app/mis-servicios/actions";
+
+const SIGUIENTE: Record<string, [string, string]> = {
+  asignada: ["en_camino", "Voy en camino"],
+  en_camino: ["en_proceso", "Llegué, empiezo el trabajo"],
+  en_proceso: ["terminada", "Terminé el trabajo"],
+};
+
+export default async function Page({ params, searchParams }: PageProps<"/maestro/trabajo/[id]">) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const { supabase, user } = await requirePerfil("maestro");
+  const { data: r } = await supabase.from("requests")
+    .select("*, profiles!requests_client_id_fkey(full_name, phone), quotes!requests_accepted_quote_id_fkey(labor, materials)")
+    .eq("id", Number(id)).single();
+  if (!r || r.pro_id !== user.id) notFound();
+  const cliente = r.profiles as { full_name: string; phone: string | null } | null;
+  const cot = r.quotes as { labor: number; materials: number } | null;
+  const sig = SIGUIENTE[r.status];
+  const labor = Number(cot?.labor ?? 0);
+
+  return (
+    <div className="max-w-2xl mx-auto flex flex-col gap-4">
+      <Link href="/maestro" className="text-sm text-gris">← Mi panel</Link>
+      <div className="flex items-start justify-between gap-3">
+        <div><p className="text-sm text-gris">Servicio #{r.id} · {r.specialty}</p><h1 className="text-2xl font-extrabold">{r.work_type}</h1></div>
+        <Estado status={r.status} />
+      </div>
+      <Aviso error={sp.error} ok={sp.ok} />
+      <section className="tarjeta p-5 flex flex-col gap-2">
+        <p>{r.description}</p>
+        <p className="text-sm"><b>Dirección:</b> {r.address}, {r.city}</p>
+        <p className="text-sm"><b>Cliente:</b> {cliente?.full_name}
+          {cliente?.phone && <> · <a className="font-bold text-naranja-osc" href={`https://wa.me/52${cliente.phone.replace(/\D/g, "").slice(-10)}`} target="_blank">WhatsApp</a></>}</p>
+      </section>
+      <Progreso status={r.status} />
+      <section className="tarjeta p-5 text-sm flex flex-col gap-2">
+        <div className="flex justify-between"><span className="text-gris">Mano de obra</span><span>{pesos(labor)}</span></div>
+        <div className="flex justify-between"><span className="text-gris">Comisión MaestroYa ({COMISION * 100}%)</span><span>−{pesos(labor * COMISION)}</span></div>
+        <div className="flex justify-between"><span className="text-gris">Material</span><span>{pesos(Number(cot?.materials ?? 0))}</span></div>
+        <div className="flex justify-between border-t border-linea pt-2 font-extrabold text-base"><span>Recibes</span><span>{pesos(labor * (1 - COMISION) + Number(cot?.materials ?? 0))}</span></div>
+      </section>
+      {sig && (
+        <form action={cambiarEstado}>
+          <input type="hidden" name="request_id" value={r.id} />
+          <input type="hidden" name="status" value={sig[0]} />
+          <button className="btn-primario w-full">{sig[1]}</button>
+        </form>
+      )}
+      {r.status === "terminada" && <p className="text-sm text-gris text-center">Esperando que el cliente confirme el trabajo para liberar tu pago.</p>}
+    </div>
+  );
+}
