@@ -12,7 +12,12 @@ export async function entrar(formData: FormData) {
   const next = String(formData.get("next") ?? "");
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) redirect(`/entrar?error=${q("Correo o contraseña incorrectos.")}`);
+  if (error) {
+    const msg = error.code === "email_not_confirmed"
+      ? "Primero confirma tu correo: abre el enlace que te enviamos (revisa también Spam)."
+      : error.code === "invalid_credentials" ? "Correo o contraseña incorrectos." : "No pudimos iniciar sesión: " + error.message;
+    redirect(`/entrar?error=${q(msg)}`);
+  }
   if (next.startsWith("/") && !next.startsWith("//")) redirect(next);
   const { data: perfil } = await supabase.from("profiles").select("role").eq("id", data.user.id).single();
   redirect(perfil?.role === "maestro" ? "/maestro" : perfil?.role === "admin" ? "/admin" : "/");
