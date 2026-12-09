@@ -266,3 +266,6 @@ grant select, insert, update, delete on all tables in schema public to authentic
 grant select on public.pros, public.reviews to anon;
 grant usage, select on all sequences in schema public to authenticated, service_role;
 grant execute on all functions in schema public to authenticated, service_role;
+
+-- Foto de perfil
+alter table public.profiles add column if not exists avatar_url text;

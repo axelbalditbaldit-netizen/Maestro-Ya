@@ -8,6 +8,7 @@ export type Perfil = {
   full_name: string;
   phone: string | null;
   city: string | null;
+  avatar_url?: string | null;
 };
 
 /** Lee el perfil del usuario verificado. Si las reglas RLS lo impiden, lo lee con la service role (solo su propia fila). */

@@ -3,6 +3,7 @@ import { Aviso } from "@/components/Aviso";
 import { TopBar } from "@/components/TopBar";
 import { CIUDADES, ESPECIALIDADES } from "@/lib/constants";
 import { guardarPerfil } from "./actions";
+import { SubirAvatar } from "@/components/SubirAvatar";
 import { guardarFicha } from "../maestro/actions";
 import { salir } from "../entrar/actions";
 
@@ -17,6 +18,7 @@ export default async function Page({ searchParams }: PageProps<"/cuenta">) {
       <TopBar title="Mi cuenta" />
       <div className="p-4 flex flex-col gap-4">
       <Aviso error={sp.error} ok={sp.ok} />
+      <div className="tarjeta p-5"><SubirAvatar userId={perfil.id} nombre={perfil.full_name} url={perfil.avatar_url ?? null} /></div>
       <form action={guardarPerfil} className="tarjeta p-5 flex flex-col gap-4">
         <label><span className="etiqueta">Nombre completo</span><input className="campo" name="full_name" defaultValue={perfil.full_name} required /></label>
         <label><span className="etiqueta">Teléfono (WhatsApp)</span><input className="campo" name="phone" type="tel" defaultValue={perfil.phone ?? ""} /></label>

@@ -23,17 +23,20 @@ export function BottomNav({ role }: { role: string | null }) {
     return h === "/" ? path === "/" : path.startsWith(h) && !href.includes("#");
   };
   return (
-    <nav aria-label="Navegación principal" className="sticky bottom-0 z-10 flex justify-around bg-white border-t border-linea pt-2.5 pb-4">
-      {items.map(([href, label, icono]) => {
-        const on = activo(href);
-        return (
-          <Link key={href} href={href} aria-current={on ? "page" : undefined}
-            className={`flex flex-col items-center gap-1 min-w-16 text-[11px] ${on ? "font-bold text-naranja-osc" : "text-gris"}`}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={on ? "#C85A00" : "#5B6B85"} strokeWidth="2" aria-hidden="true">{ICONOS[icono]}</svg>
-            {label}
-          </Link>
-        );
-      })}
-    </nav>
+    <div className="sticky bottom-0 z-10 px-3 pb-3 pt-1 bg-gradient-to-t from-fondo via-fondo/90 to-transparent">
+      <nav aria-label="Navegación principal" className="flex justify-around bg-white rounded-2xl shadow-[0_4px_20px_rgba(18,38,74,.12)] pt-2.5 pb-1.5">
+        {items.map(([href, label, icono]) => {
+          const on = activo(href);
+          return (
+            <Link key={href} href={href} aria-current={on ? "page" : undefined}
+              className={`flex flex-col items-center gap-1 min-w-16 text-[12px] ${on ? "font-bold text-naranja-osc" : "text-marino"}`}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill={on && icono === "casa" ? "#F27A1A" : "none"} stroke={on ? "#F27A1A" : "#12264A"} strokeWidth="1.9" aria-hidden="true">{ICONOS[icono]}</svg>
+              {label}
+              <span className={`h-[3px] w-12 rounded-full ${on ? "bg-naranja" : "bg-transparent"}`} aria-hidden="true" />
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
   );
 }
