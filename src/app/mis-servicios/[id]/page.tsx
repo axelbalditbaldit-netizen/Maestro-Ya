@@ -1,3 +1,4 @@
+import { Avatar } from "@/components/Avatar";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requirePerfil } from "@/lib/auth";
@@ -13,10 +14,9 @@ import { pagosReales, procesarPago } from "@/lib/pagos";
 
 type Quote = {
   id: number; labor: number; materials: number; message: string; status: string;
-  pro_id: string; pros: { rating: number; jobs_count: number; verified: boolean; bio: string | null; lat: number | null; lng: number | null; profiles: { full_name: string; phone: string | null } };
+  pro_id: string; pros: { rating: number; jobs_count: number; verified: boolean; bio: string | null; lat: number | null; lng: number | null; profiles: { full_name: string; phone: string | null; avatar_url?: string | null } };
 };
 
-const iniciales = (n: string) => n.split(" ").filter(Boolean).map((s) => s[0]).slice(0, 2).join("").toUpperCase();
 const LLEGADA: Record<string, string> = {
   asignada: "Confirmó tu servicio", en_camino: "Va en camino", en_proceso: "Trabajando en tu servicio",
   terminada: "Terminó el trabajo", pagada: "Servicio completado",
@@ -30,7 +30,7 @@ export default async function Page({ params, searchParams }: PageProps<"/mis-ser
   const { data: r } = await supabase.from("requests").select("*").eq("id", Number(id)).single();
   if (!r || r.client_id !== user.id) notFound();
   const { data: quotesData } = await supabase.from("quotes")
-    .select("id, labor, materials, message, status, pro_id, pros(rating, jobs_count, verified, bio, lat, lng, profiles(full_name, phone))")
+    .select("id, labor, materials, message, status, pro_id, pros(rating, jobs_count, verified, bio, lat, lng, profiles(full_name, phone, avatar_url))")
     .eq("request_id", r.id);
   const quotes = ((quotesData ?? []) as unknown as Quote[]).sort((a, b) => (Number(a.labor) + Number(a.materials)) - (Number(b.labor) + Number(b.materials)));
   const elegida = quotes.find((x) => x.id === r.accepted_quote_id);
@@ -68,7 +68,7 @@ export default async function Page({ params, searchParams }: PageProps<"/mis-ser
           {r.status === "abierta" && quotes.map((x) => (
             <div key={x.id} className="tarjeta p-3.5 flex flex-col gap-2.5">
               <div className="flex gap-3 items-center">
-                <div className="size-12 rounded-full bg-marino text-white font-extrabold flex items-center justify-center shrink-0" aria-hidden="true">{iniciales(x.pros.profiles.full_name)}</div>
+                <Avatar nombre={x.pros.profiles.full_name} url={x.pros.profiles.avatar_url} tam={52} />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 font-bold text-[15px] flex-wrap">{x.pros.profiles.full_name}
                     {x.pros.verified && <span className="text-[11px] font-bold text-turquesa-osc bg-turquesa-claro px-2 py-0.5 rounded-full">Verificado</span>}</div>
@@ -123,7 +123,7 @@ export default async function Page({ params, searchParams }: PageProps<"/mis-ser
       <div className="p-4 flex flex-col gap-3.5 flex-1">
         {aviso}
         <div className="rounded-2xl bg-marino text-white p-4 flex gap-3 items-center">
-          <div className="size-12 rounded-full bg-naranja text-marino font-extrabold flex items-center justify-center shrink-0" aria-hidden="true">{iniciales(nombre)}</div>
+          <Avatar nombre={nombre} url={elegida?.pros.profiles.avatar_url} tam={52} />
           <div className="flex-1 min-w-0">
             {elegida ? <Link href={`/maestros/${elegida.pro_id}?volver=${r.id}`} className="font-bold text-[15px] underline underline-offset-2">{nombre}</Link> : <div className="font-bold text-[15px]">{nombre}</div>}
             <div className="text-[13px] text-[#C9D3E3]">{LLEGADA[r.status]}</div>
