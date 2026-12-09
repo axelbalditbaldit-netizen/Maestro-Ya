@@ -125,7 +125,7 @@ export default async function Page({ params, searchParams }: PageProps<"/mis-ser
         <div className="rounded-2xl bg-marino text-white p-4 flex gap-3 items-center">
           <div className="size-12 rounded-full bg-naranja text-marino font-extrabold flex items-center justify-center shrink-0" aria-hidden="true">{iniciales(nombre)}</div>
           <div className="flex-1 min-w-0">
-            <div className="font-bold text-[15px]">{nombre}</div>
+            {elegida ? <Link href={`/maestros/${elegida.pro_id}?volver=${r.id}`} className="font-bold text-[15px] underline underline-offset-2">{nombre}</Link> : <div className="font-bold text-[15px]">{nombre}</div>}
             <div className="text-[13px] text-[#C9D3E3]">{LLEGADA[r.status]}</div>
           </div>
           {tel && (

@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { requirePerfil } from "@/lib/auth";
 import { Aviso } from "@/components/Aviso";
 import { TopBar } from "@/components/TopBar";
 import { CIUDADES, ESPECIALIDADES } from "@/lib/constants";
 import { guardarPerfil } from "./actions";
 import { SubirAvatar } from "@/components/SubirAvatar";
+import { SubirGaleria } from "@/components/SubirGaleria";
 import { guardarFicha } from "../maestro/actions";
 import { salir } from "../entrar/actions";
 
@@ -40,10 +42,13 @@ export default async function Page({ searchParams }: PageProps<"/cuenta">) {
               ))}
             </div>
           </fieldset>
-          <label><span className="etiqueta">Sobre mí</span><textarea className="campo" name="bio" rows={3} defaultValue={pro.bio ?? ""} placeholder="Años de experiencia, trabajos que haces, zonas donde trabajas..." /></label>
+          <label><span className="etiqueta">Sobre mí</span><textarea className="campo" name="bio" rows={3} defaultValue={pro.bio ?? ""} placeholder="Trabajos que haces, certificaciones, zonas donde trabajas..." /></label>
+          <label><span className="etiqueta">Años de experiencia</span><input className="campo" name="years_exp" type="number" min={0} max={60} inputMode="numeric" defaultValue={pro.years_exp ?? ""} /></label>
           <button className="btn-marino">Guardar ficha</button>
         </form>
       )}
+      {pro && <Link href={`/maestros/${perfil.id}?volver=cuenta`} className="btn-secundario w-full">Ver mi perfil público</Link>}
+      {pro && <div className="tarjeta p-5"><SubirGaleria userId={perfil.id} inicial={pro.gallery ?? []} /></div>}
         <form action={salir}><button className="btn-secundario w-full">Cerrar sesión</button></form>
       </div>
     </div>

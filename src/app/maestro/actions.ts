@@ -31,8 +31,12 @@ export async function guardarFicha(formData: FormData) {
   const { supabase, user } = await requirePerfil("maestro");
   const specialties = formData.getAll("specialties").map(String).filter((s) => ESPECIALIDADES.some((e) => e.name === s));
   const bio = String(formData.get("bio") ?? "").trim().slice(0, 500);
+  const anos = String(formData.get("years_exp") ?? "").trim();
+  const years_exp = anos === "" ? null : Math.min(60, Math.max(0, Math.round(Number(anos)) || 0));
   if (!specialties.length) redirect(`/cuenta?error=${q("Elige al menos una especialidad.")}`);
-  const { error } = await supabase.from("pros").update({ specialties, bio }).eq("id", user.id);
+  let { error } = await supabase.from("pros").update({ specialties, bio, years_exp }).eq("id", user.id);
+  // Si aún no se corre perfil-maestro.sql, guarda sin los años de experiencia
+  if (error) ({ error } = await supabase.from("pros").update({ specialties, bio }).eq("id", user.id));
   if (error) redirect(`/cuenta?error=${q("No se pudo guardar.")}`);
   redirect(`/cuenta?ok=${q("Datos guardados.")}`);
 }
@@ -42,4 +46,15 @@ export async function guardarZona(lat: number, lng: number) {
   const { supabase, user } = await requirePerfil("maestro");
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
   await supabase.from("pros").update({ lat: Math.round(lat * 100) / 100, lng: Math.round(lng * 100) / 100, located_at: new Date().toISOString() }).eq("id", user.id);
+}
+
+/** Guarda la galería de trabajos del maestro (hasta 8 fotos propias). */
+export async function guardarGaleria(urls: string[]) {
+  const { supabase, user } = await requirePerfil("maestro");
+  const { SUPABASE_URL } = await import("@/lib/env");
+  const pref = `${SUPABASE_URL}/storage/v1/object/public/fotos/${user.id}/`;
+  const gallery = (Array.isArray(urls) ? urls : []).map(String).filter((u) => u.startsWith(pref)).slice(0, 8);
+  const { error } = await supabase.from("pros").update({ gallery }).eq("id", user.id);
+  revalidatePath(`/maestros/${user.id}`);
+  return { ok: !error };
 }

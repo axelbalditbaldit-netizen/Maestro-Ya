@@ -269,3 +269,7 @@ grant execute on all functions in schema public to authenticated, service_role;
 
 -- Foto de perfil
 alter table public.profiles add column if not exists avatar_url text;
+
+-- Perfil completo del maestro
+alter table public.pros add column if not exists years_exp int check (years_exp between 0 and 60);
+alter table public.pros add column if not exists gallery text[] not null default '{}';
