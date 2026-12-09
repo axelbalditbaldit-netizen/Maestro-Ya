@@ -257,3 +257,12 @@ create policy "subir mis fotos" on storage.objects for insert to authenticated
   with check (bucket_id = 'fotos' and (storage.foldername(name))[1] = auth.uid()::text);
 drop policy if exists "ver fotos" on storage.objects;
 create policy "ver fotos" on storage.objects for select using (bucket_id = 'fotos');
+
+-- ========== Permisos para la API ==========
+-- (Los proyectos nuevos de Supabase no dan estos permisos automáticamente.
+--  Las reglas RLS de arriba siguen decidiendo qué fila puede ver o cambiar cada usuario.)
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
+grant select on public.pros, public.reviews to anon;
+grant usage, select on all sequences in schema public to authenticated, service_role;
+grant execute on all functions in schema public to authenticated, service_role;
