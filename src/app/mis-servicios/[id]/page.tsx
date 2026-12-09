@@ -5,14 +5,15 @@ import { Aviso } from "@/components/Aviso";
 import { Estado } from "@/components/Estado";
 import { Progreso } from "@/components/Progreso";
 import { TopBar } from "@/components/TopBar";
-import { Mapa } from "@/components/Mapa";
-import { pesos } from "@/lib/constants";
+import { MapaVivo } from "@/components/MapaVivo";
+import { SeguimientoVivo } from "@/components/SeguimientoVivo";
+import { CENTROS, km, pesos } from "@/lib/constants";
 import { aceptarCotizacion, calificar, cambiarEstado, pagar } from "../actions";
 import { pagosReales, procesarPago } from "@/lib/pagos";
 
 type Quote = {
   id: number; labor: number; materials: number; message: string; status: string;
-  pro_id: string; pros: { rating: number; jobs_count: number; verified: boolean; bio: string | null; profiles: { full_name: string; phone: string | null } };
+  pro_id: string; pros: { rating: number; jobs_count: number; verified: boolean; bio: string | null; lat: number | null; lng: number | null; profiles: { full_name: string; phone: string | null } };
 };
 
 const iniciales = (n: string) => n.split(" ").filter(Boolean).map((s) => s[0]).slice(0, 2).join("").toUpperCase();
@@ -29,11 +30,19 @@ export default async function Page({ params, searchParams }: PageProps<"/mis-ser
   const { data: r } = await supabase.from("requests").select("*").eq("id", Number(id)).single();
   if (!r || r.client_id !== user.id) notFound();
   const { data: quotesData } = await supabase.from("quotes")
-    .select("id, labor, materials, message, status, pro_id, pros(rating, jobs_count, verified, bio, profiles(full_name, phone))")
+    .select("id, labor, materials, message, status, pro_id, pros(rating, jobs_count, verified, bio, lat, lng, profiles(full_name, phone))")
     .eq("request_id", r.id);
   const quotes = ((quotesData ?? []) as unknown as Quote[]).sort((a, b) => (Number(a.labor) + Number(a.materials)) - (Number(b.labor) + Number(b.materials)));
   const elegida = quotes.find((x) => x.id === r.accepted_quote_id);
   const { data: review } = await supabase.from("reviews").select("stars").eq("request_id", r.id).maybeSingle();
+  const cliente = r.lat != null ? { lat: r.lat as number, lng: r.lng as number } : null;
+  const centro = CENTROS[r.city] ?? CENTROS.Tampico;
+  const { data: cercanosData } = r.status === "abierta" && !quotes.length
+    ? await supabase.from("pros").select("lat, lng").eq("verified", true).eq("available", true).contains("specialties", [r.specialty]).not("lat", "is", null).limit(20)
+    : { data: [] };
+  const cercanos = (cercanosData ?? []) as { lat: number | null; lng: number | null }[];
+  const distancia = (p: { lat: number | null; lng: number | null }) =>
+    cliente && p.lat != null && p.lng != null ? ` · ${km(cliente, { lat: p.lat, lng: p.lng }).toFixed(1)} km` : "";
   const aviso = <Aviso
     error={sp.error ?? (sp.pago === "error" ? "El pago no se completó. Puedes intentarlo de nuevo." : undefined)}
     ok={sp.ok ?? (sp.pago === "ok" ? "¡Pago recibido! Gracias." : sp.pago === "pendiente" ? "Tu pago está pendiente de confirmación." : undefined)} />;
@@ -43,7 +52,8 @@ export default async function Page({ params, searchParams }: PageProps<"/mis-ser
     return (
       <div className="flex flex-col flex-1">
         <TopBar back="/mis-servicios" sub={`${r.specialty} · Paso 2 de 2`} title="Maestros cerca de ti" />
-        <Mapa puntos={Math.max(quotes.length, 3)} />
+        <MapaVivo centro={cliente ?? centro} cliente={cliente} alto={200}
+          cercanos={(quotes.length ? quotes.map((x) => x.pros) : cercanos).filter((p) => p.lat != null).map((p) => ({ lat: p.lat as number, lng: p.lng as number }))} />
         <div className="px-4 py-3.5 flex flex-col gap-2.5 flex-1">
           {aviso}
           {r.status === "cancelada" ? <div className="tarjeta p-4 text-sm text-gris">Cancelaste esta solicitud.</div> : (
@@ -62,7 +72,7 @@ export default async function Page({ params, searchParams }: PageProps<"/mis-ser
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 font-bold text-[15px] flex-wrap">{x.pros.profiles.full_name}
                     {x.pros.verified && <span className="text-[11px] font-bold text-turquesa-osc bg-turquesa-claro px-2 py-0.5 rounded-full">Verificado</span>}</div>
-                  <div className="text-xs text-gris">★ {Number(x.pros.rating).toFixed(1)} · {x.pros.jobs_count} trabajos</div>
+                  <div className="text-xs text-gris">★ {Number(x.pros.rating).toFixed(1)} · {x.pros.jobs_count} trabajos{distancia(x.pros)}</div>
                 </div>
                 <div className="text-right">
                   <div className="text-[11px] text-gris">Total</div>
@@ -124,6 +134,9 @@ export default async function Page({ params, searchParams }: PageProps<"/mis-ser
             </a>
           )}
         </div>
+        {["asignada", "en_camino", "en_proceso"].includes(r.status) && (
+          <SeguimientoVivo requestId={r.id} cliente={cliente} centro={centro} enCamino={r.status === "en_camino"} />
+        )}
         <Progreso status={r.status} />
         <div className="tarjeta p-4 flex flex-col gap-2 text-sm">
           <div className="font-bold text-[15px]">Resumen de pago</div>

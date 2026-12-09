@@ -36,3 +36,10 @@ export async function guardarFicha(formData: FormData) {
   if (error) redirect(`/cuenta?error=${q("No se pudo guardar.")}`);
   redirect(`/cuenta?ok=${q("Datos guardados.")}`);
 }
+
+/** Guarda la zona aproximada del maestro (redondeada a ~1 km). */
+export async function guardarZona(lat: number, lng: number) {
+  const { supabase, user } = await requirePerfil("maestro");
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+  await supabase.from("pros").update({ lat: Math.round(lat * 100) / 100, lng: Math.round(lng * 100) / 100, located_at: new Date().toISOString() }).eq("id", user.id);
+}

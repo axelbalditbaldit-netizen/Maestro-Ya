@@ -3,6 +3,7 @@ import { requirePerfil } from "@/lib/auth";
 import { Aviso } from "@/components/Aviso";
 import { Estado } from "@/components/Estado";
 import { Ignorable } from "@/components/Ignorable";
+import { ZonaMaestro } from "@/components/ZonaMaestro";
 import { COMISION, pesos } from "@/lib/constants";
 import { cambiarDisponibilidad, enviarCotizacion } from "./actions";
 
@@ -29,6 +30,7 @@ export default async function Page({ searchParams }: PageProps<"/maestro">) {
 
   return (
     <div className="flex flex-col flex-1">
+      <ZonaMaestro activo={!!pro?.available} />
       <section className="bg-marino text-white px-5 pt-7 pb-5 flex flex-col gap-3.5">
         <div className="flex items-center justify-between gap-3">
           <div>

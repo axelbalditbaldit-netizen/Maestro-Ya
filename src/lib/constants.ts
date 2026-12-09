@@ -26,3 +26,16 @@ export const PASOS = ["asignada", "en_camino", "en_proceso", "terminada", "pagad
 export function pesos(n: number) {
   return n.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
 }
+
+export const CENTROS: Record<string, { lat: number; lng: number }> = {
+  Tampico: { lat: 22.2331, lng: -97.8611 },
+  Madero: { lat: 22.2766, lng: -97.832 },
+  Altamira: { lat: 22.3934, lng: -97.9439 },
+};
+
+/** Distancia aproximada en km entre dos puntos. */
+export function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const r = (x: number) => (x * Math.PI) / 180;
+  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+}

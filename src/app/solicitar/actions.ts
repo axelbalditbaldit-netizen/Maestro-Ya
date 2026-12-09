@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { SUPABASE_URL } from "@/lib/env";
 import { requirePerfil } from "@/lib/auth";
-import { CIUDADES, CUANDO, ESPECIALIDADES } from "@/lib/constants";
+import { CENTROS, CIUDADES, CUANDO, ESPECIALIDADES } from "@/lib/constants";
 
 const q = (s: string) => encodeURIComponent(s);
 
@@ -26,8 +26,12 @@ export async function crearSolicitud(formData: FormData) {
   const base = `${SUPABASE_URL}/storage/v1/object/public/fotos/${user.id}/`;
   const photos = formData.getAll("photos").map(String).filter((u) => u.startsWith(base)).slice(0, 4);
 
+  const latN = Number(formData.get("lat")), lngN = Number(formData.get("lng"));
+  const dentro = Number.isFinite(latN) && Number.isFinite(lngN) && latN > 21.8 && latN < 22.8 && lngN > -98.4 && lngN < -97.5;
+  const lat = dentro ? latN : CENTROS[city].lat, lng = dentro ? lngN : CENTROS[city].lng;
+
   const { data, error } = await supabase.from("requests").insert({
-    client_id: user.id, specialty: esp.name, work_type, description, address, city, preferred_when, photos,
+    client_id: user.id, specialty: esp.name, work_type, description, address, city, preferred_when, photos, lat, lng,
   }).select("id").single();
   if (error) redirect(volver + q("No pudimos guardar la solicitud: " + error.message));
   redirect(`/mis-servicios/${data.id}?ok=${q("¡Listo! Los maestros cercanos ya pueden enviarte cotizaciones.")}`);

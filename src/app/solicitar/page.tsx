@@ -5,6 +5,7 @@ import { CIUDADES, CUANDO, ESPECIALIDADES } from "@/lib/constants";
 import { Aviso } from "@/components/Aviso";
 import { TopBar } from "@/components/TopBar";
 import { SubirFotos } from "@/components/SubirFotos";
+import { UbicacionServicio } from "@/components/UbicacionServicio";
 import { crearSolicitud } from "./actions";
 
 const PALABRAS: [string, string[]][] = [
@@ -75,6 +76,10 @@ export default async function Page({ searchParams }: PageProps<"/solicitar">) {
             ))}
           </div>
         </fieldset>
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-bold">¿Dónde es el servicio?</span>
+          <UbicacionServicio ciudad={perfil.city ?? "Tampico"} />
+        </div>
         <div className="tarjeta p-3 flex flex-col gap-2">
           <label className="flex items-center gap-2.5">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C85A00" strokeWidth="2" aria-hidden="true" className="shrink-0"><path d="M12 21s6-5.4 6-10.5a6 6 0 1 0-12 0C6 15.6 12 21 12 21z" /><circle cx="12" cy="10.5" r="2" /></svg>

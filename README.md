@@ -28,7 +28,8 @@ Hecha con **Next.js 16** y **Supabase** (base de datos, cuentas y fotos).
    ```sql
    update profiles set role = 'admin' where id = (select id from auth.users where email = 'TU_CORREO');
    ```
-6. Entra a `/admin` para verificar maestros y administrar servicios y pagos.
+6. Para el mapa en tiempo real, ejecuta también `supabase/mapa.sql` en el SQL Editor.
+7. Entra a `/admin` para verificar maestros y administrar servicios y pagos.
 
 ## Estructura
 

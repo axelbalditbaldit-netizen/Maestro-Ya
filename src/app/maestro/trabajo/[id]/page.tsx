@@ -4,7 +4,8 @@ import { Aviso } from "@/components/Aviso";
 import { Estado } from "@/components/Estado";
 import { Progreso } from "@/components/Progreso";
 import { TopBar } from "@/components/TopBar";
-import { COMISION, pesos } from "@/lib/constants";
+import { CENTROS, COMISION, pesos } from "@/lib/constants";
+import { CompartirUbicacion } from "@/components/CompartirUbicacion";
 import { cambiarEstado } from "@/app/mis-servicios/actions";
 
 const SIGUIENTE: Record<string, [string, string]> = {
@@ -37,6 +38,10 @@ export default async function Page({ params, searchParams }: PageProps<"/maestro
         <p className="text-sm"><b>Cliente:</b> {cliente?.full_name}
           {cliente?.phone && <> · <a className="font-bold text-naranja-osc" href={`https://wa.me/52${cliente.phone.replace(/\D/g, "").slice(-10)}`} target="_blank">WhatsApp</a></>}</p>
       </section>
+      {["asignada", "en_camino", "en_proceso"].includes(r.status) && (
+        <CompartirUbicacion requestId={r.id} proId={user.id} auto={r.status === "en_camino"}
+          cliente={r.lat != null ? { lat: r.lat, lng: r.lng } : null} centro={CENTROS[r.city] ?? CENTROS.Tampico} />
+      )}
       <Progreso status={r.status} />
       <section className="tarjeta p-5 text-sm flex flex-col gap-2">
         <div className="flex justify-between"><span className="text-gris">Mano de obra</span><span>{pesos(labor)}</span></div>
