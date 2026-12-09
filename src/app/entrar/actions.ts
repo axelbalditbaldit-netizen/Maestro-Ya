@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { leerPerfil } from "@/lib/auth";
 import { CIUDADES, ESPECIALIDADES } from "@/lib/constants";
 
 const q = (s: string) => encodeURIComponent(s);
@@ -19,7 +20,7 @@ export async function entrar(formData: FormData) {
     redirect(`/entrar?error=${q(msg)}`);
   }
   if (next.startsWith("/") && !next.startsWith("//")) redirect(next);
-  const { data: perfil } = await supabase.from("profiles").select("role").eq("id", data.user.id).single();
+  const perfil = await leerPerfil(supabase, data.user.id);
   redirect(perfil?.role === "maestro" ? "/maestro" : perfil?.role === "admin" ? "/admin" : "/");
 }
 
