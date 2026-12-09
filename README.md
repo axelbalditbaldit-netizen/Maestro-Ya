@@ -10,13 +10,14 @@ Hecha con **Next.js 16** y **Supabase** (base de datos, cuentas y fotos).
 - **Maestros:** se registran con sus especialidades, quedan "en revisión" hasta que un admin los verifica, ven solicitudes nuevas, envían cotizaciones y avanzan el estado del trabajo (en camino → en proceso → terminado). Ven lo que reciben después de la comisión del 12 %.
 - **Seguridad:** reglas RLS en la base de datos. Un usuario no puede cambiarse de rol, un maestro no puede auto-verificarse, y los cambios de estado solo siguen el orden permitido.
 
-Pendiente (paso 3): pagos en línea reales y panel de administración.
+- **Pagos:** al terminar el trabajo el cliente paga con Mercado Pago (Checkout Pro). El webhook `/api/mercadopago` confirma el pago con la API y marca el servicio como pagado. Sin credenciales de Mercado Pago, el pago se simula (modo prueba).
+- **Admin (`/admin`):** verificar o quitar verificación a maestros, ver todos los servicios y cancelarlos, y la lista de pagos pendientes a maestros (mano de obra − 12 % + material) para marcarlos como pagados.
 
 ## Cómo ponerla a funcionar
 
 1. Crea un proyecto gratis en [supabase.com](https://supabase.com).
 2. En **SQL Editor**, pega y ejecuta todo `supabase/schema.sql`.
-3. Copia `.env.example` como `.env.local` y pon la URL y la *anon key* (Project Settings → API).
+3. Copia `.env.example` como `.env.local` y llena la URL, la *anon key* y la *service role key* (Project Settings → API). Para pagos reales agrega tu `MERCADOPAGO_ACCESS_TOKEN`.
 4. Instala y arranca:
    ```bash
    npm install
@@ -27,10 +28,7 @@ Pendiente (paso 3): pagos en línea reales y panel de administración.
    ```sql
    update profiles set role = 'admin' where id = (select id from auth.users where email = 'TU_CORREO');
    ```
-6. Para verificar a un maestro (mientras no exista el panel de admin):
-   ```sql
-   update pros set verified = true where id = (select id from auth.users where email = 'CORREO_DEL_MAESTRO');
-   ```
+6. Entra a `/admin` para verificar maestros y administrar servicios y pagos.
 
 ## Estructura
 

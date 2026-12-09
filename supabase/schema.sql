@@ -65,6 +65,12 @@ create table if not exists public.reviews (
   created_at timestamptz not null default now()
 );
 
+-- Pagos (paso 3)
+alter table public.requests add column if not exists payment_id text;
+alter table public.requests add column if not exists paid_amount numeric(10,2);
+alter table public.requests add column if not exists paid_at timestamptz;
+alter table public.requests add column if not exists payout_done boolean not null default false;
+
 -- ========== Funciones auxiliares ==========
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -157,9 +163,9 @@ begin
     update requests set status = p_status where id = r.id; return;
   end if;
   -- Cliente cancela (antes de que llegue) o confirma y paga
-  if r.client_id = auth.uid() and (
-       (r.status in ('abierta','asignada') and p_status = 'cancelada') or
-       (r.status = 'terminada' and p_status = 'pagada')) then
+  -- (El paso a 'pagada' lo hace el servidor al confirmar el pago de Mercado Pago.)
+  if r.client_id = auth.uid() and
+       r.status in ('abierta','asignada') and p_status = 'cancelada' then
     update requests set status = p_status where id = r.id; return;
   end if;
   raise exception 'Cambio de estado no permitido';
@@ -216,6 +222,10 @@ create policy "ver solicitudes" on requests for select to authenticated using (
     )
   )
 );
+
+drop policy if exists "admin edita solicitudes" on requests;
+create policy "admin edita solicitudes" on requests for update to authenticated
+  using (is_admin()) with check (is_admin());
 
 drop policy if exists "enviar cotización" on quotes;
 create policy "enviar cotización" on quotes for insert to authenticated with check (

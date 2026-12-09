@@ -38,3 +38,28 @@ export async function calificar(formData: FormData) {
   if (error) redirect(`/mis-servicios/${reqId}?error=${q("No pudimos guardar tu calificación.")}`);
   redirect(`/mis-servicios/${reqId}?ok=${q("¡Gracias por calificar!")}`);
 }
+
+export async function pagar(formData: FormData) {
+  const { supabase, user } = await requirePerfil();
+  const reqId = Number(formData.get("request_id"));
+  const { data: r } = await supabase.from("requests")
+    .select("id, client_id, status, work_type, quotes!requests_accepted_quote_id_fkey(labor, materials)").eq("id", reqId).single();
+  if (!r || r.client_id !== user.id || r.status !== "terminada") redirect(`/mis-servicios/${reqId}?error=${q("Este servicio no está listo para pagarse.")}`);
+  const cot = r.quotes as unknown as { labor: number; materials: number } | null;
+  const total = Number(cot?.labor ?? 0) + Number(cot?.materials ?? 0);
+  const { pagosReales, crearPreferencia, marcarPagado } = await import("@/lib/pagos");
+  if (pagosReales()) {
+    let url: string;
+    try {
+      url = await crearPreferencia({ requestId: reqId, titulo: r.work_type, total, email: user.email });
+    } catch {
+      redirect(`/mis-servicios/${reqId}?error=${q("No pudimos conectar con Mercado Pago. Intenta de nuevo.")}`);
+    }
+    redirect(url);
+  }
+  // Modo prueba: sin Mercado Pago configurado, el pago se simula.
+  const ok = await marcarPagado(reqId, `prueba-${Date.now()}`, total);
+  if (!ok) redirect(`/mis-servicios/${reqId}?error=${q("No se pudo registrar el pago.")}`);
+  revalidatePath(`/mis-servicios/${reqId}`);
+  redirect(`/mis-servicios/${reqId}?ok=${q("Pago registrado (modo prueba). ¡Gracias!")}`);
+}

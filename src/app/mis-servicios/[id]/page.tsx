@@ -5,7 +5,8 @@ import { Estado } from "@/components/Estado";
 import { Aviso } from "@/components/Aviso";
 import { Progreso } from "@/components/Progreso";
 import { pesos } from "@/lib/constants";
-import { aceptarCotizacion, calificar, cambiarEstado } from "../actions";
+import { aceptarCotizacion, calificar, cambiarEstado, pagar } from "../actions";
+import { pagosReales, procesarPago } from "@/lib/pagos";
 
 type Quote = {
   id: number; labor: number; materials: number; message: string; status: string;
@@ -16,6 +17,8 @@ export default async function Page({ params, searchParams }: PageProps<"/mis-ser
   const { id } = await params;
   const sp = await searchParams;
   const { supabase, user } = await requirePerfil();
+  // Al volver de Mercado Pago, confirmamos el pago de inmediato (el webhook también lo hace).
+  if (sp.payment_id && pagosReales()) await procesarPago(String(sp.payment_id));
   const { data: r } = await supabase.from("requests").select("*").eq("id", Number(id)).single();
   if (!r || r.client_id !== user.id) notFound();
   const { data: quotesData } = await supabase.from("quotes")
@@ -35,7 +38,7 @@ export default async function Page({ params, searchParams }: PageProps<"/mis-ser
         </div>
         <Estado status={r.status} />
       </div>
-      <Aviso error={sp.error} ok={sp.ok} />
+      <Aviso error={sp.error ?? (sp.pago === "error" ? "El pago no se completó. Puedes intentarlo de nuevo." : undefined)} ok={sp.ok ?? (sp.pago === "ok" ? "¡Pago recibido! Gracias." : sp.pago === "pendiente" ? "Tu pago está pendiente de confirmación." : undefined)} />
 
       <section className="tarjeta p-5 flex flex-col gap-3">
         <p>{r.description}</p>
@@ -102,10 +105,10 @@ export default async function Page({ params, searchParams }: PageProps<"/mis-ser
             <p className="rounded-xl bg-turquesa-claro text-turquesa-osc p-3 text-xs">Pago protegido: el dinero se libera al maestro cuando confirmes que el trabajo quedó listo.</p>
           </div>
           {r.status === "terminada" && (
-            <form action={cambiarEstado}>
+            <form action={pagar} className="flex flex-col gap-2">
               <input type="hidden" name="request_id" value={r.id} />
-              <input type="hidden" name="status" value="pagada" />
-              <button className="btn-primario w-full">Confirmar trabajo y pagar</button>
+              <button className="btn-primario w-full">Confirmar trabajo y pagar {pesos(Number(elegida.labor) + Number(elegida.materials))}</button>
+              <p className="text-xs text-gris text-center">{pagosReales() ? "Pagarás de forma segura con Mercado Pago (tarjeta, OXXO o transferencia)." : "Modo prueba: el pago se simula."}</p>
             </form>
           )}
           {r.status === "pagada" && !review && (
