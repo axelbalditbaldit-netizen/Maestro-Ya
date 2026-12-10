@@ -20,6 +20,7 @@ create table if not exists public.pros (
   rating numeric(3,2) not null default 0,
   jobs_count int not null default 0
 );
+alter table public.pros add column if not exists mp_connected boolean not null default false;
 
 create table if not exists public.requests (
   id bigint generated always as identity primary key,
@@ -123,6 +124,7 @@ begin
     new.verified := old.verified;
     new.rating := old.rating;
     new.jobs_count := old.jobs_count;
+    new.mp_connected := old.mp_connected;
   end if;
   return new;
 end $$;
@@ -296,3 +298,18 @@ begin
 end $$;
 grant execute on function public.save_work_photos(bigint, text[]) to authenticated;
 
+
+-- Cuentas de Mercado Pago de los maestros (pago dividido automático)
+create table if not exists public.pro_mp (
+  pro_id uuid primary key references public.pros(id) on delete cascade,
+  mp_user_id text not null,
+  access_token text not null,
+  refresh_token text,
+  expires_at timestamptz,
+  connected_at timestamptz not null default now()
+);
+alter table public.pro_mp enable row level security;
+revoke all on public.pro_mp from anon, authenticated;
+grant select, insert, update, delete on public.pro_mp to service_role;
+alter table public.pros add column if not exists mp_connected boolean not null default false;
+alter table public.requests add column if not exists split_paid boolean not null default false;

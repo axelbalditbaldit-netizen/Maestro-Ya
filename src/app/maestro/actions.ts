@@ -67,3 +67,12 @@ export async function guardarFotosTrabajo(requestId: number, urls: string[]) {
   revalidatePath(`/maestro/trabajo/${requestId}`);
   return { ok: !error, error: error?.message };
 }
+
+/** El maestro desconecta su cuenta de Mercado Pago (vuelve al pago manual por el admin). */
+export async function desconectarMP() {
+  const { user } = await requirePerfil("maestro");
+  const { desconectarMaestro } = await import("@/lib/pagos");
+  await desconectarMaestro(user.id);
+  revalidatePath("/maestro");
+  redirect(`/maestro?ok=${q("Cuenta de Mercado Pago desconectada.")}`);
+}

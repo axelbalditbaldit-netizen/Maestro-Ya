@@ -89,7 +89,7 @@ export default async function Page({ searchParams }: PageProps<"/admin">) {
 
       {tab === "pagos" && (
         <section className="flex flex-col gap-3">
-          <p className="text-sm text-gris">Servicios pagados por el cliente. Transfiere al maestro lo que le corresponde (mano de obra menos {COMISION * 100}% más material) y márcalo como pagado.</p>
+          <p className="text-sm text-gris">Servicios pagados por el cliente. Transfiere al maestro lo que le corresponde (mano de obra menos {COMISION * 100}% más material) y márcalo como pagado. Los maestros con Mercado Pago conectado reciben su parte automáticamente y no aparecen aquí.</p>
           {!porPagar.length && <div className="tarjeta p-5 text-gris text-sm">No hay pagos pendientes a maestros.</div>}
           {porPagar.map((r) => {
             const labor = Number(r.quotes?.labor ?? 0), mat = Number(r.quotes?.materials ?? 0);

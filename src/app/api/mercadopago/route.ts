@@ -12,6 +12,7 @@ export async function POST(req: NextRequest) {
     id = body?.data?.id ?? id;
     tipo = body?.type ?? tipo;
   } catch {}
-  if (tipo === "payment" && id) await procesarPago(String(id));
+  const req_ = Number(url.searchParams.get("req"));
+  if (tipo === "payment" && id) await procesarPago(String(id), Number.isInteger(req_) && req_ > 0 ? req_ : undefined);
   return NextResponse.json({ ok: true });
 }

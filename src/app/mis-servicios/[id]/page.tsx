@@ -27,7 +27,7 @@ export default async function Page({ params, searchParams }: PageProps<"/mis-ser
   const { id } = await params;
   const sp = await searchParams;
   const { supabase, user, perfil } = await requirePerfil();
-  if (sp.payment_id && pagosReales()) await procesarPago(String(sp.payment_id));
+  if (sp.payment_id && pagosReales()) await procesarPago(String(sp.payment_id), Number(id));
   const { data: r } = await supabase.from("requests").select("*").eq("id", Number(id)).single();
   if (!r || r.client_id !== user.id) notFound();
   const { data: quotesData } = await supabase.from("quotes")

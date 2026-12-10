@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requirePerfil } from "@/lib/auth";
-import { totales } from "@/lib/constants";
+import { COMISION, totales } from "@/lib/constants";
 
 const q = (s: string) => encodeURIComponent(s);
 
@@ -44,15 +44,16 @@ export async function pagar(formData: FormData) {
   const { supabase, user } = await requirePerfil();
   const reqId = Number(formData.get("request_id"));
   const { data: r } = await supabase.from("requests")
-    .select("id, client_id, status, work_type, quotes!requests_accepted_quote_id_fkey(labor, materials)").eq("id", reqId).single();
+    .select("id, client_id, pro_id, status, work_type, quotes!requests_accepted_quote_id_fkey(labor, materials)").eq("id", reqId).single();
   if (!r || r.client_id !== user.id || r.status !== "terminada") redirect(`/mis-servicios/${reqId}?error=${q("Este servicio no está listo para pagarse.")}`);
   const cot = r.quotes as unknown as { labor: number; materials: number } | null;
   const { total } = totales(Number(cot?.labor ?? 0), Number(cot?.materials ?? 0));
-  const { pagosReales, crearPreferencia, marcarPagado } = await import("@/lib/pagos");
+  const { pagosReales, crearPreferencia, marcarPagado, tokenMaestro } = await import("@/lib/pagos");
   if (pagosReales()) {
     let url: string;
     try {
-      url = await crearPreferencia({ requestId: reqId, titulo: r.work_type, total, email: user.email });
+      const tokenVendedor = await tokenMaestro(r.pro_id);
+      url = await crearPreferencia({ requestId: reqId, titulo: r.work_type, total, email: user.email, tokenVendedor, comision: Number(cot?.labor ?? 0) * COMISION });
     } catch {
       redirect(`/mis-servicios/${reqId}?error=${q("No pudimos conectar con Mercado Pago. Intenta de nuevo.")}`);
     }

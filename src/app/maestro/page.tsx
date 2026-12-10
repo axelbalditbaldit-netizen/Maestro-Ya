@@ -5,7 +5,8 @@ import { Estado } from "@/components/Estado";
 import { Ignorable } from "@/components/Ignorable";
 import { ZonaMaestro } from "@/components/ZonaMaestro";
 import { COMISION, pesos } from "@/lib/constants";
-import { cambiarDisponibilidad, enviarCotizacion } from "./actions";
+import { cambiarDisponibilidad, desconectarMP, enviarCotizacion } from "./actions";
+import { splitDisponible } from "@/lib/pagos";
 
 export default async function Page({ searchParams }: PageProps<"/maestro">) {
   const sp = await searchParams;
@@ -53,6 +54,18 @@ export default async function Page({ searchParams }: PageProps<"/maestro">) {
 
       <div className="p-4 flex flex-col gap-3 flex-1">
         <Aviso error={sp.error} ok={sp.ok} />
+        {splitDisponible() && (pro?.mp_connected ? (
+          <div className="tarjeta p-4 flex items-center gap-3 text-sm">
+            <span className="size-10 rounded-full bg-turquesa-claro text-turquesa-osc font-extrabold flex items-center justify-center shrink-0" aria-hidden="true">✓</span>
+            <div className="flex-1"><b>Cobras directo en tu Mercado Pago.</b><div className="text-xs text-gris">Al pagar el cliente, recibes mano de obra menos {COMISION * 100}% más el material.</div></div>
+            <form action={desconectarMP}><button className="text-xs text-gris underline min-h-11">Desconectar</button></form>
+          </div>
+        ) : (
+          <div className="rounded-2xl bg-[#E8F1FF] p-4 flex flex-col gap-2.5 text-sm text-marino">
+            <div><b>Recibe tus pagos al instante.</b> Conecta tu cuenta de Mercado Pago: cuando el cliente pague, tu parte (mano de obra menos {COMISION * 100}% más el material) cae directo en tu cuenta.</div>
+            <a href="/api/mercadopago/conectar" className="btn-marino text-sm">Conectar Mercado Pago</a>
+          </div>
+        ))}
         {!pro?.verified && (
           <div className="rounded-2xl bg-naranja-claro text-[#7A3600] p-4 text-sm">
             <b>Tu cuenta está en revisión.</b> El equipo de MaestroYa verificará tu identidad y referencias. Cuando te aprueben verás aquí las solicitudes de {pro?.specialties.join(", ")}.
