@@ -1,6 +1,6 @@
-export const COMISION = 0.12;
+export const COMISION = 0.15;
 /** IVA que se suma al cobro al cliente. 0 = no se cobra IVA. Para cobrarlo, cambia a 0.16. */
-export const IVA = 0.16;
+export const IVA = 0;
 
 export function totales(labor: number, materiales: number) {
   const subtotal = Number(labor) + Number(materiales);

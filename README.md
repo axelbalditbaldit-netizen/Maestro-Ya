@@ -7,11 +7,11 @@ Hecha con **Next.js 16** y **Supabase** (base de datos, cuentas y fotos).
 ## Qué hace (MVP)
 
 - **Clientes:** crean cuenta, eligen especialidad, describen el trabajo con fotos, reciben cotizaciones, contratan, siguen el avance, confirman y califican.
-- **Maestros:** se registran con sus especialidades, quedan "en revisión" hasta que un admin los verifica, ven solicitudes nuevas, envían cotizaciones y avanzan el estado del trabajo (en camino → en proceso → terminado). Ven lo que reciben después de la comisión del 12 %.
+- **Maestros:** se registran con sus especialidades, quedan "en revisión" hasta que un admin los verifica, ven solicitudes nuevas, envían cotizaciones y avanzan el estado del trabajo (en camino → en proceso → terminado). Ven lo que reciben después de la comisión del 15 %.
 - **Seguridad:** reglas RLS en la base de datos. Un usuario no puede cambiarse de rol, un maestro no puede auto-verificarse, y los cambios de estado solo siguen el orden permitido.
 
 - **Pagos:** al terminar el trabajo el cliente paga con Mercado Pago (Checkout Pro). El webhook `/api/mercadopago` confirma el pago con la API y marca el servicio como pagado. Sin credenciales de Mercado Pago, el pago se simula (modo prueba).
-- **Admin (`/admin`):** verificar o quitar verificación a maestros, ver todos los servicios y cancelarlos, y la lista de pagos pendientes a maestros (mano de obra − 12 % + material) para marcarlos como pagados.
+- **Admin (`/admin`):** verificar o quitar verificación a maestros, ver todos los servicios y cancelarlos, y la lista de pagos pendientes a maestros (mano de obra − 15 % + material) para marcarlos como pagados.
 
 ## Cómo ponerla a funcionar
 
