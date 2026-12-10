@@ -58,3 +58,12 @@ export async function guardarGaleria(urls: string[]) {
   revalidatePath(`/maestros/${user.id}`);
   return { ok: !error };
 }
+
+/** Guarda las fotos del trabajo realizado (el maestro asignado; mínimo 5 para terminar). */
+export async function guardarFotosTrabajo(requestId: number, urls: string[]) {
+  const { supabase } = await requirePerfil("maestro");
+  const lista = (Array.isArray(urls) ? urls : []).map(String).slice(0, 12);
+  const { error } = await supabase.rpc("save_work_photos", { p_request_id: Number(requestId), p_urls: lista });
+  revalidatePath(`/maestro/trabajo/${requestId}`);
+  return { ok: !error, error: error?.message };
+}

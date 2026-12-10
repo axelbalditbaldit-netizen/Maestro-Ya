@@ -141,6 +141,19 @@ export default async function Page({ params, searchParams }: PageProps<"/mis-ser
           <SeguimientoVivo requestId={r.id} cliente={cliente} centro={centro} enCamino={r.status === "en_camino"} />
         )}
         <Progreso status={r.status} />
+        {(r.work_photos ?? []).length > 0 && (
+          <section className="tarjeta p-4 flex flex-col gap-2">
+            <h2 className="font-bold text-[15px]">Fotos del trabajo realizado</h2>
+            <div className="grid grid-cols-3 gap-2">
+              {(r.work_photos as string[]).map((u) => (
+                <a key={u} href={u} target="_blank" rel="noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={u} alt="Trabajo realizado" className="aspect-square w-full rounded-xl object-cover" />
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
         <Recibo folio={r.id} fecha={fechaRecibo} cliente={perfil.full_name || "Cliente"} servicio={r.work_type} especialidad={r.specialty}
           direccion={`${r.address}, ${r.city}, Tamps.`} maestro={nombre} labor={labor} materiales={mat} pagado={r.status === "pagada"} />
         {r.status === "pagada" && !review && (

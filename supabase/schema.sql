@@ -70,6 +70,7 @@ alter table public.requests add column if not exists payment_id text;
 alter table public.requests add column if not exists paid_amount numeric(10,2);
 alter table public.requests add column if not exists paid_at timestamptz;
 alter table public.requests add column if not exists payout_done boolean not null default false;
+alter table public.requests add column if not exists work_photos text[] not null default '{}';
 
 -- ========== Funciones auxiliares ==========
 create or replace function public.is_admin() returns boolean
@@ -160,6 +161,9 @@ begin
        (r.status = 'asignada' and p_status = 'en_camino') or
        (r.status = 'en_camino' and p_status = 'en_proceso') or
        (r.status = 'en_proceso' and p_status = 'terminada')) then
+    if p_status = 'terminada' and coalesce(array_length(r.work_photos, 1), 0) < 5 then
+      raise exception 'Sube al menos 5 fotos del trabajo terminado.';
+    end if;
     update requests set status = p_status where id = r.id; return;
   end if;
   -- Cliente cancela (antes de que llegue) o confirma y paga
@@ -273,3 +277,22 @@ alter table public.profiles add column if not exists avatar_url text;
 -- Perfil completo del maestro
 alter table public.pros add column if not exists years_exp int check (years_exp between 0 and 60);
 alter table public.pros add column if not exists gallery text[] not null default '{}';
+
+-- El maestro asignado guarda las fotos de su trabajo (solo fotos subidas por él)
+create or replace function public.save_work_photos(p_request_id bigint, p_urls text[]) returns void
+language plpgsql security definer set search_path = public as $$
+declare r requests; u text;
+begin
+  select * into r from requests where id = p_request_id for update;
+  if not found or r.pro_id is distinct from auth.uid() then raise exception 'No permitido'; end if;
+  if r.status not in ('asignada','en_camino','en_proceso') then raise exception 'El trabajo ya no admite cambios de fotos'; end if;
+  if coalesce(array_length(p_urls, 1), 0) > 12 then raise exception 'Máximo 12 fotos'; end if;
+  foreach u in array coalesce(p_urls, '{}') loop
+    if position('/storage/v1/object/public/fotos/' || auth.uid()::text || '/' in u) = 0 then
+      raise exception 'Foto no válida';
+    end if;
+  end loop;
+  update requests set work_photos = coalesce(p_urls, '{}') where id = r.id;
+end $$;
+grant execute on function public.save_work_photos(bigint, text[]) to authenticated;
+
