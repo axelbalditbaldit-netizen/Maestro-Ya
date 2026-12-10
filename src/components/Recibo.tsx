@@ -9,12 +9,16 @@ function Icono({ d }: { d: React.ReactNode }) {
 export function Recibo(props: {
   folio: number; fecha: string; cliente: string; servicio: string; especialidad: string;
   direccion: string; maestro: string; labor: number; materiales: number; pagado: boolean;
+  resumen?: string | null; detalle?: { nombre: string; cantidad: number; precio: number }[];
 }) {
   const { subtotal, iva, total } = totales(props.labor, props.materiales);
   const filas = [
     { d: "Mano de obra", c: "1 servicio", m: props.labor },
-    ...(props.materiales > 0 ? [{ d: "Materiales", c: "1 paquete", m: props.materiales }] : []),
-  ];
+    ...(props.detalle?.length
+      ? props.detalle.map((x) => ({ d: x.nombre, c: String(Number(x.cantidad)), u: Number(x.precio), m: Math.round(Number(x.cantidad) * Number(x.precio) * 100) / 100 }))
+      : props.materiales > 0 ? [{ d: "Materiales", c: "1 paquete", m: props.materiales }] : []),
+  ] as { d: string; c: string; m: number; u?: number }[];
+  const conDetalle = Boolean(props.detalle?.length);
   return (
     <section aria-label="Recibo de servicio" className="tarjeta overflow-hidden">
       <div className="relative bg-marino px-4 pt-4 pb-6 flex items-center gap-3">
@@ -59,25 +63,38 @@ export function Recibo(props: {
           <div className="min-w-0"><div className="font-bold">Dirección del trabajo:</div><div className="break-words">{props.direccion}</div></div>
         </div>
 
+        {props.resumen && (
+          <div className="rounded-xl bg-fondo p-3">
+            <div className="font-bold">Trabajo realizado:</div>
+            <p className="mt-0.5 leading-snug">{props.resumen}</p>
+          </div>
+        )}
+
         <div className="rounded-xl border border-linea overflow-hidden">
           <table className="w-full text-[13px]">
             <thead className="bg-marino text-white">
               <tr>
                 <th scope="col" className="text-left font-bold px-2.5 py-2">Descripción</th>
                 <th scope="col" className="font-bold px-1.5 py-2">Cantidad</th>
-                <th scope="col" className="font-bold px-1.5 py-2">P. unitario</th>
+                <th scope="col" className="font-bold px-1.5 py-2 whitespace-nowrap">P. unit.</th>
                 <th scope="col" className="text-right font-bold px-2.5 py-2">Importe</th>
               </tr>
             </thead>
             <tbody>
-              {filas.map((f) => (
-                <tr key={f.d} className="border-t border-linea">
+              {filas.map((f, i) => (
+                <tr key={i} className="border-t border-linea">
                   <td className="px-2.5 py-2.5">{f.d}</td>
                   <td className="px-1.5 py-2.5 text-center">{f.c}</td>
-                  <td className="px-1.5 py-2.5 text-center">{pesos(f.m)}</td>
+                  <td className="px-1.5 py-2.5 text-center">{pesos(f.u ?? f.m)}</td>
                   <td className="px-2.5 py-2.5 text-right">{pesos(f.m)}</td>
                 </tr>
               ))}
+              {conDetalle && (
+                <tr className="border-t border-linea bg-fondo/60 text-xs text-gris">
+                  <td className="px-2.5 py-1.5" colSpan={3}>Total materiales</td>
+                  <td className="px-2.5 py-1.5 text-right">{pesos(props.materiales)}</td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

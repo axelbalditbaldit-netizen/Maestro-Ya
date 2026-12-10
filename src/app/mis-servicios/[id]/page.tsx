@@ -155,7 +155,8 @@ export default async function Page({ params, searchParams }: PageProps<"/mis-ser
           </section>
         )}
         <Recibo folio={r.id} fecha={fechaRecibo} cliente={perfil.full_name || "Cliente"} servicio={r.work_type} especialidad={r.specialty}
-          direccion={`${r.address}, ${r.city}, Tamps.`} maestro={nombre} labor={labor} materiales={mat} pagado={r.status === "pagada"} />
+          direccion={`${r.address}, ${r.city}, Tamps.`} maestro={nombre} labor={labor} materiales={mat} pagado={r.status === "pagada"}
+          resumen={r.work_summary} detalle={r.materials_detail ?? []} />
         {r.status === "pagada" && !review && (
           <form action={calificar} className="tarjeta p-4 flex flex-col gap-3">
             <input type="hidden" name="request_id" value={r.id} />

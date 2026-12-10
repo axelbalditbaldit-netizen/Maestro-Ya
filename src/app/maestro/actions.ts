@@ -76,3 +76,22 @@ export async function desconectarMP() {
   revalidatePath("/maestro");
   redirect(`/maestro?ok=${q("Cuenta de Mercado Pago desconectada.")}`);
 }
+
+export type Material = { nombre: string; cantidad: number; precio: number };
+
+/** Guarda la nota del trabajo: descripción corta y desglose de materiales. */
+export async function guardarNota(requestId: number, resumen: string, items: Material[]) {
+  const { supabase } = await requirePerfil("maestro");
+  const limpios = (Array.isArray(items) ? items : []).slice(0, 30).map((m) => ({
+    nombre: String(m?.nombre ?? "").trim().slice(0, 80),
+    cantidad: Number(m?.cantidad),
+    precio: Number(m?.precio),
+  }));
+  if (limpios.some((m) => !m.nombre || !Number.isFinite(m.cantidad) || m.cantidad <= 0 || !Number.isFinite(m.precio) || m.precio < 0)) {
+    return { ok: false, error: "Revisa los materiales: cada uno necesita nombre, cantidad y precio." };
+  }
+  const { error } = await supabase.rpc("save_work_report", { p_request_id: Number(requestId), p_summary: String(resumen ?? ""), p_items: limpios });
+  revalidatePath(`/maestro/trabajo/${requestId}`);
+  if (error) return { ok: false, error: error.message.includes("save_work_report") ? "Falta activar esta función en Supabase (nota-trabajo.sql)." : error.message };
+  return { ok: true };
+}

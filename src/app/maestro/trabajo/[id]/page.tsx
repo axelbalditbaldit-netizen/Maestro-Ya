@@ -8,6 +8,7 @@ import { CENTROS, COMISION, pesos } from "@/lib/constants";
 import { CompartirUbicacion } from "@/components/CompartirUbicacion";
 import { cambiarEstado } from "@/app/mis-servicios/actions";
 import { FotosTrabajo, MIN_FOTOS } from "@/components/FotosTrabajo";
+import { NotaTrabajo } from "@/components/NotaTrabajo";
 
 const SIGUIENTE: Record<string, [string, string]> = {
   asignada: ["en_camino", "Voy en camino"],
@@ -28,7 +29,11 @@ export default async function Page({ params, searchParams }: PageProps<"/maestro
   const sig = SIGUIENTE[r.status];
   const labor = Number(cot?.labor ?? 0);
   const fotos: string[] = r.work_photos ?? [];
+  const materiales = Number(cot?.materials ?? 0);
+  const detalle = (r.materials_detail ?? []) as { nombre: string; cantidad: number; precio: number }[];
+  const notaLista = (r.work_summary ?? "").trim().length >= 10 && (materiales === 0 || detalle.length > 0);
   const faltanFotos = sig?.[0] === "terminada" && fotos.length < MIN_FOTOS;
+  const faltaNota = sig?.[0] === "terminada" && !notaLista;
 
   return (
     <div className="flex flex-col flex-1">
@@ -53,6 +58,9 @@ export default async function Page({ params, searchParams }: PageProps<"/maestro
         <div className="flex justify-between border-t border-linea pt-2 font-extrabold text-base"><span>Recibes</span><span>{pesos(labor * (1 - COMISION) + Number(cot?.materials ?? 0))}</span></div>
       </section>
       {["en_camino", "en_proceso"].includes(r.status) && <FotosTrabajo requestId={r.id} userId={user.id} inicial={fotos} />}
+      {["en_camino", "en_proceso"].includes(r.status) && (
+        <NotaTrabajo requestId={r.id} materialesCotizados={materiales} resumenInicial={r.work_summary ?? ""} itemsIniciales={detalle} />
+      )}
       {r.status === "terminada" && fotos.length > 0 && (
         <section className="tarjeta p-5 flex flex-col gap-2">
           <h2 className="font-bold">Fotos del trabajo ({fotos.length})</h2>
@@ -66,7 +74,7 @@ export default async function Page({ params, searchParams }: PageProps<"/maestro
         <form action={cambiarEstado}>
           <input type="hidden" name="request_id" value={r.id} />
           <input type="hidden" name="status" value={sig[0]} />
-          <button className="btn-primario w-full" disabled={faltanFotos}>{faltanFotos ? `Sube ${MIN_FOTOS - fotos.length} foto${MIN_FOTOS - fotos.length > 1 ? "s" : ""} más para terminar` : sig[1]}</button>
+          <button className="btn-primario w-full" disabled={faltanFotos || faltaNota}>{faltanFotos ? `Sube ${MIN_FOTOS - fotos.length} foto${MIN_FOTOS - fotos.length > 1 ? "s" : ""} más para terminar` : faltaNota ? "Guarda la nota del trabajo para terminar" : sig[1]}</button>
         </form>
       )}
       {r.status === "terminada" && <p className="text-sm text-gris text-center">Esperando que el cliente confirme el trabajo para liberar tu pago.</p>}
