@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requirePerfil } from "@/lib/auth";
+import { totales } from "@/lib/constants";
 
 const q = (s: string) => encodeURIComponent(s);
 
@@ -46,7 +47,7 @@ export async function pagar(formData: FormData) {
     .select("id, client_id, status, work_type, quotes!requests_accepted_quote_id_fkey(labor, materials)").eq("id", reqId).single();
   if (!r || r.client_id !== user.id || r.status !== "terminada") redirect(`/mis-servicios/${reqId}?error=${q("Este servicio no está listo para pagarse.")}`);
   const cot = r.quotes as unknown as { labor: number; materials: number } | null;
-  const total = Number(cot?.labor ?? 0) + Number(cot?.materials ?? 0);
+  const { total } = totales(Number(cot?.labor ?? 0), Number(cot?.materials ?? 0));
   const { pagosReales, crearPreferencia, marcarPagado } = await import("@/lib/pagos");
   if (pagosReales()) {
     let url: string;

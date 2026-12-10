@@ -1,4 +1,12 @@
 export const COMISION = 0.12;
+/** IVA que se suma al cobro al cliente. 0 = no se cobra IVA. Para cobrarlo, cambia a 0.16. */
+export const IVA = 0.16;
+
+export function totales(labor: number, materiales: number) {
+  const subtotal = Number(labor) + Number(materiales);
+  const iva = Math.round(subtotal * IVA * 100) / 100;
+  return { subtotal, iva, total: Math.round((subtotal + iva) * 100) / 100 };
+}
 
 export const CIUDADES = ["Tampico", "Madero", "Altamira"] as const;
 

@@ -1,3 +1,4 @@
+import { totales } from "@/lib/constants";
 import Link from "next/link";
 import { requirePerfil } from "@/lib/auth";
 import { Estado } from "@/components/Estado";
@@ -61,7 +62,7 @@ export default async function Page() {
         {historial.length > 0 && <h2 className="text-[15px] font-bold text-gris mt-3">Historial</h2>}
         {historial.map((r) => {
           const completado = r.status === "pagada";
-          const costo = r.paid_amount ?? (r.cot ? Number(r.cot.labor) + Number(r.cot.materials) : null);
+          const costo = r.paid_amount ?? (r.cot ? totales(Number(r.cot.labor), Number(r.cot.materials)).total : null);
           const rev = Array.isArray(r.reviews) ? r.reviews[0] : r.reviews;
           return (
             <Link key={r.id} href={`/mis-servicios/${r.id}`} className="tarjeta p-4 flex items-center justify-between gap-3 hover:ring-2 hover:ring-naranja">

@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { totales } from "@/lib/constants";
 
 const MP = "https://api.mercadopago.com";
 
@@ -52,7 +53,7 @@ export async function marcarPagado(requestId: number, paymentId: string, monto: 
   if (!r) return false;
   if (r.status === "pagada") return true;
   const q = r.quotes as unknown as { labor: number; materials: number } | null;
-  const total = Number(q?.labor ?? 0) + Number(q?.materials ?? 0);
+  const { total } = totales(Number(q?.labor ?? 0), Number(q?.materials ?? 0));
   if (r.status !== "terminada" || Math.abs(total - monto) > 0.01) return false;
   const { error } = await db.from("requests").update({
     status: "pagada", payment_id: paymentId, paid_amount: monto, paid_at: new Date().toISOString(),

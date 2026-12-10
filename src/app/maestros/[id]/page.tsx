@@ -5,7 +5,7 @@ import { requirePerfil } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { TopBar } from "@/components/TopBar";
 import { Avatar } from "@/components/Avatar";
-import { ESPECIALIDADES, pesos } from "@/lib/constants";
+import { ESPECIALIDADES, pesos, totales } from "@/lib/constants";
 import { aceptarCotizacion } from "@/app/mis-servicios/actions";
 
 type Opinion = { stars: number; comment: string | null; created_at: string; profiles: { full_name: string } | null };
@@ -157,7 +157,7 @@ export default async function Page({ params, searchParams }: PageProps<"/maestro
             <form action={aceptarCotizacion}>
               <input type="hidden" name="quote_id" value={cot.id} />
               <input type="hidden" name="request_id" value={volverId!} />
-              <button className="btn-primario w-full text-base">Contratar maestro · {pesos(Number(cot.labor) + Number(cot.materials))}</button>
+              <button className="btn-primario w-full text-base">Contratar maestro · {pesos(totales(Number(cot.labor), Number(cot.materials)).total)}</button>
             </form>
           ) : (
             <Link href={volverId ? volver : `/solicitar${esp ? `?esp=${esp.slug}` : ""}`} className="btn-primario w-full text-base">Contactar maestro</Link>

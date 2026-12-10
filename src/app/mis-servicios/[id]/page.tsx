@@ -8,7 +8,8 @@ import { Progreso } from "@/components/Progreso";
 import { TopBar } from "@/components/TopBar";
 import { MapaVivo } from "@/components/MapaVivo";
 import { SeguimientoVivo } from "@/components/SeguimientoVivo";
-import { CENTROS, km, pesos } from "@/lib/constants";
+import { CENTROS, IVA, km, pesos, totales } from "@/lib/constants";
+import { Recibo } from "@/components/Recibo";
 import { aceptarCotizacion, calificar, cambiarEstado, pagar } from "../actions";
 import { pagosReales, procesarPago } from "@/lib/pagos";
 
@@ -25,7 +26,7 @@ const LLEGADA: Record<string, string> = {
 export default async function Page({ params, searchParams }: PageProps<"/mis-servicios/[id]">) {
   const { id } = await params;
   const sp = await searchParams;
-  const { supabase, user } = await requirePerfil();
+  const { supabase, user, perfil } = await requirePerfil();
   if (sp.payment_id && pagosReales()) await procesarPago(String(sp.payment_id));
   const { data: r } = await supabase.from("requests").select("*").eq("id", Number(id)).single();
   if (!r || r.client_id !== user.id) notFound();
@@ -76,7 +77,7 @@ export default async function Page({ params, searchParams }: PageProps<"/mis-ser
                 </div>
                 <div className="text-right">
                   <div className="text-[11px] text-gris">Total</div>
-                  <div className="font-extrabold">{pesos(Number(x.labor) + Number(x.materials))}</div>
+                  <div className="font-extrabold">{pesos(totales(Number(x.labor), Number(x.materials)).total)}</div>
                 </div>
               </div>
               <div className="flex gap-2">
@@ -87,7 +88,7 @@ export default async function Page({ params, searchParams }: PageProps<"/mis-ser
                 </form>
                 <Link href={`/maestros/${x.pro_id}?volver=${r.id}`} className="btn-secundario flex-1 text-sm">Ver perfil</Link>
               </div>
-              <div className="text-xs text-gris">Mano de obra {pesos(Number(x.labor))} · Material {pesos(Number(x.materials))}{x.message && ` · “${x.message}”`}</div>
+              <div className="text-xs text-gris">Mano de obra {pesos(Number(x.labor))} · Material {pesos(Number(x.materials))}{IVA > 0 ? ` · IVA incluido en el total` : ""}{x.message && ` · “${x.message}”`}</div>
             </div>
           ))}
           <details className="tarjeta p-4 text-sm">
@@ -116,6 +117,8 @@ export default async function Page({ params, searchParams }: PageProps<"/mis-ser
   // ---------- Seguimiento y pago ----------
   const labor = Number(elegida?.labor ?? 0), mat = Number(elegida?.materials ?? 0);
   const nombre = elegida?.pros.profiles.full_name ?? "Tu maestro";
+  // eslint-disable-next-line react-hooks/purity -- fecha del día para un recibo aún no pagado
+  const fechaRecibo = new Date(r.paid_at ?? Date.now()).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Mexico_City" });
   const tel = elegida?.pros.profiles.phone?.replace(/\D/g, "").slice(-10);
   return (
     <div className="flex flex-col flex-1">
@@ -138,16 +141,8 @@ export default async function Page({ params, searchParams }: PageProps<"/mis-ser
           <SeguimientoVivo requestId={r.id} cliente={cliente} centro={centro} enCamino={r.status === "en_camino"} />
         )}
         <Progreso status={r.status} />
-        <div className="tarjeta p-4 flex flex-col gap-2 text-sm">
-          <div className="font-bold text-[15px]">Resumen de pago</div>
-          <div className="flex justify-between"><span className="text-gris">Mano de obra</span><span>{pesos(labor)}</span></div>
-          <div className="flex justify-between"><span className="text-gris">Material</span><span>{pesos(mat)}</span></div>
-          <div className="flex justify-between border-t border-linea pt-2 font-extrabold text-base"><span>Total</span><span>{pesos(labor + mat)}</span></div>
-          <div className="flex gap-2 items-center rounded-xl bg-turquesa-claro p-2.5 text-xs leading-snug text-turquesa-osc">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B6E68" strokeWidth="2" aria-hidden="true" className="shrink-0"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
-            Pago protegido: el dinero se libera al maestro cuando confirmes el trabajo.
-          </div>
-        </div>
+        <Recibo folio={r.id} fecha={fechaRecibo} cliente={perfil.full_name || "Cliente"} servicio={r.work_type} especialidad={r.specialty}
+          direccion={`${r.address}, ${r.city}, Tamps.`} maestro={nombre} labor={labor} materiales={mat} pagado={r.status === "pagada"} />
         {r.status === "pagada" && !review && (
           <form action={calificar} className="tarjeta p-4 flex flex-col gap-3">
             <input type="hidden" name="request_id" value={r.id} />
@@ -178,7 +173,7 @@ export default async function Page({ params, searchParams }: PageProps<"/mis-ser
         {r.status === "terminada" ? (
           <form action={pagar} className="flex flex-col gap-1.5">
             <input type="hidden" name="request_id" value={r.id} />
-            <button className="btn-primario w-full !min-h-13 text-base">Confirmar trabajo y pagar</button>
+            <button className="btn-primario w-full !min-h-13 text-base">Confirmar trabajo y pagar {pesos(totales(labor, mat).total)}</button>
             <p className="text-[11px] text-gris text-center">{pagosReales() ? "Pago seguro con Mercado Pago: tarjeta, OXXO o transferencia." : "Modo prueba: el pago se simula."}</p>
           </form>
         ) : (
